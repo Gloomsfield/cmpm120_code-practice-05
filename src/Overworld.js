@@ -13,14 +13,49 @@ class Overworld extends Phaser.Scene {
             frameWidth: 16,
             frameHeight: 16
         })
+
+		this.load.image('tileset_image', 'tileset.png');
+		this.load.tilemapTiledJSON('overworld_tilemap', 'overworld.json');
     }
 
     create() {
+		const map = this.add.tilemap('overworld_tilemap');
+		const tileset = map.addTilesetImage('tileset', 'tileset_image');
+		const bg_layer = map.createLayer('Background', tileset, 0.0, 0.0);
+		const terrain_layer = map.createLayer('Terrain', tileset, 0.0, 0.0);
+		const tree_layer = map.createLayer('Trees', tileset, 0.0, 0.0);
+
         // add slime
-        this.slime = this.physics.add.sprite(32, 32, 'slime', 0)
+		const slime_spawn = map.findObject('Spawns', (properties) => {
+			return (properties.name === 'slime_spawn');
+		});
+
+        this.slime = this.physics.add.sprite(slime_spawn.x, slime_spawn.y, 'slime', 0)
         this.slime.body.setCollideWorldBounds(true)
 
         // slime animation
+		this.anims.create({
+			key: 'jiggle',
+			framerate: 8,
+			repeat: -1,
+			frames: this.anims.generateFrameNumbers('slime', {
+				startFrame: 0,
+				endFrame: 1,
+			}),
+		});
+
+		this.slime.play('jiggle');
+
+		this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
+		this.cameras.main.startFollow(this.slime, true, 0.1, 0.1);
+
+		this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
+
+		terrain_layer.setCollisionByProperty({ collides: true });
+		tree_layer.setCollisionByProperty({ collides: true });
+
+		this.physics.add.collider(this.slime, terrain_layer);
+		this.physics.add.collider(this.slime, tree_layer);
 
         // input
         this.cursors = this.input.keyboard.createCursorKeys()
